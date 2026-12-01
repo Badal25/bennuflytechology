@@ -17,10 +17,10 @@ export const Route = createFileRoute("/blog/")({
       { property: "og:title", content: T },
       { property: "og:description", content: D },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://official.bennufly.in/blog" },
+      { property: "og:url", content: "https://bennufly.in/blog" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
-    links: [   {     rel: "canonical",     href: "https://official.bennufly.in/blog",   }, ],
+    links: [   {     rel: "canonical",     href: "https://bennufly.in/blog",   }, ],
   }),
   component: BlogIndex,
 });

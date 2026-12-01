@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 const robotsTxt = `User-agent: *
 Allow: /
 
-Sitemap: https://official.bennufly.in/sitemap.xml
+Sitemap: https://bennufly.in/sitemap.xml
 `;
 
 export const Route = createFileRoute("/robots.txt")({

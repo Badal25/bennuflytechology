@@ -64,9 +64,10 @@ export const Route = createFileRoute("/verify")({
       { property: "og:title", content: T },
       { property: "og:description", content: D },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://bennufly.in/verify" },
       { name: "twitter:card", content: "summary" },
     ],
-    links: [{ rel: "canonical", href: "/verify" }],
+    links: [{ rel: "canonical", href: "https://bennufly.in/verify" }],
   }),
   component: VerifyPage,
 });

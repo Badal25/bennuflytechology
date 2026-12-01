@@ -9,7 +9,7 @@ import { useService } from "@/lib/db";
 export const Route = createFileRoute("/services/$slug")({
   head: ({ params }) => {
   const t = `${params.slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())} — Bennufly Technology`;
-  const url = `https://official.bennufly.in/services/${params.slug}`;
+  const url = `https://bennufly.in/services/${params.slug}`;
   return {
     meta: [
       { title: t },

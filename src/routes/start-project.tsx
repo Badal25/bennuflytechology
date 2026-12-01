@@ -22,10 +22,10 @@ export const Route = createFileRoute("/start-project")({
       { property: "og:title", content: T },
       { property: "og:description", content: D },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "/start-project" },
+      { property: "og:url", content: "https://bennufly.in/start-project" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
-    links: [{ rel: "canonical", href: "/start-project" }],
+    links: [{ rel: "canonical", href: "https://bennufly.in/start-project" }],
   }),
   component: StartProjectPage,
 });

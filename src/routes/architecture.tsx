@@ -19,8 +19,10 @@ export const Route = createFileRoute("/architecture")({
       { property: "og:title", content: T },
       { property: "og:description", content: D },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://bennufly.in/architecture" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [{ rel: "canonical", href: "https://bennufly.in/architecture" }],
   }),
   component: ArchitecturePage,
 });

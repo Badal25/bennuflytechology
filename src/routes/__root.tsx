@@ -122,6 +122,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "@context": "https://schema.org",
           "@type": "Organization",
           name: "Bennufly Technology Pvt. Ltd.",
+          url: "https://bennufly.in",
           description:
             "Software, AI and digital product development company based in Nagpur, Maharashtra, India.",
           foundingDate: "2026",
