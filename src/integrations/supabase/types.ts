@@ -24,6 +24,7 @@ export type Database = {
           record_id: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string
@@ -65,6 +66,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           author_id?: string | null
           author_name?: string | null
@@ -126,6 +128,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           application_id?: string | null
           certificate_id: string
@@ -183,6 +186,7 @@ export type Database = {
           status: Database["public"]["Enums"]["content_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           answer: string
           category?: string | null
@@ -217,6 +221,7 @@ export type Database = {
           sort_order: number
           status: Database["public"]["Enums"]["content_status"]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -265,6 +270,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           application_number?: string | null
           college?: string | null
@@ -345,6 +351,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           application_number?: string | null
           cover_letter?: string | null
@@ -422,6 +429,7 @@ export type Database = {
           updated_at: string
           work_mode: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           deadline?: string | null
@@ -481,6 +489,7 @@ export type Database = {
           timeline: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           budget?: string | null
           company?: string | null
@@ -527,6 +536,7 @@ export type Database = {
           status: Database["public"]["Enums"]["content_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -573,6 +583,7 @@ export type Database = {
           thumbnail: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           application_deadline?: string | null
           category?: string | null
@@ -634,6 +645,7 @@ export type Database = {
           updated_at: string
           url: string | null
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           content?: string | null
@@ -678,6 +690,7 @@ export type Database = {
           id: string
           uploaded_by: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           file_name: string
@@ -706,6 +719,7 @@ export type Database = {
           status: string
           subscribed_at: string
         }
+        ComputedFields: never
         Insert: {
           email: string
           id?: string
@@ -737,6 +751,7 @@ export type Database = {
           title: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           button_text?: string | null
           button_url?: string | null
@@ -791,6 +806,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           client_name?: string | null
@@ -852,6 +868,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar?: string | null
           created_at?: string
@@ -890,6 +907,7 @@ export type Database = {
           services: string[]
           timeline: string | null
         }
+        ComputedFields: never
         Insert: {
           attachment_path?: string | null
           budget?: string | null
@@ -937,6 +955,7 @@ export type Database = {
           seo_title: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           canonical_url?: string | null
           id?: string
@@ -988,6 +1007,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           cta_text?: string | null
@@ -1039,6 +1059,7 @@ export type Database = {
           status: Database["public"]["Enums"]["content_status"]
           value: string | null
         }
+        ComputedFields: never
         Insert: {
           fallback_text?: string | null
           id?: string
@@ -1072,6 +1093,7 @@ export type Database = {
           sort_order: number
           status: Database["public"]["Enums"]["content_status"]
         }
+        ComputedFields: never
         Insert: {
           bio?: string | null
           created_at?: string
@@ -1114,6 +1136,7 @@ export type Database = {
           status: Database["public"]["Enums"]["content_status"]
           website_url: string | null
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
@@ -1151,6 +1174,7 @@ export type Database = {
           sort_order: number
           status: Database["public"]["Enums"]["content_status"]
         }
+        ComputedFields: never
         Insert: {
           client_name: string
           company?: string | null
@@ -1184,6 +1208,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1228,6 +1253,7 @@ export type Database = {
           working_hours: string | null
           youtube: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           ai_chat_enabled?: boolean
