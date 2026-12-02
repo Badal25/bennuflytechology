@@ -224,15 +224,15 @@ export default {
 
       console.log("[WORKER ENV CHECK]", {
         supabaseUrlPresent:
-          hasSupabaseUrl || Boolean(process.env.SUPABASE_URL),
+          hasSupabaseUrl || Boolean(process.env["SUPABASE_URL"]),
         supabaseKeyPresent:
           hasSupabaseKey ||
-          Boolean(process.env.SUPABASE_PUBLISHABLE_KEY),
+          Boolean(process.env["SUPABASE_PUBLISHABLE_KEY"]),
         brevoKeyPresent:
           hasBrevoKey ||
           Boolean(
-            process.env.BREVO_API_KEY ??
-              process.env.BREVO_DIRECT_API_KEY,
+            process.env["BREVO_API_KEY"] ??
+              process.env["BREVO_DIRECT_API_KEY"],
           ),
       });
 

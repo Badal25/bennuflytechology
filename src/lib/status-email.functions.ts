@@ -193,7 +193,7 @@ export const sendApplicationStatusEmail = createServerFn({
         };
       }
 
-      const roles = ["super_admin", "hr", "developer"];
+      const roles = ["super_admin", "hr", "developer"] as const;
       let authorized = false;
 
       for (const role of roles) {

@@ -49,7 +49,6 @@ function NewsletterAndEmailPage() {
   return (
     <AdminShell
       title="Email & Newsletter Center"
-      description="Send direct emails via Brevo or manage newsletter subscribers."
     >
       <Tabs defaultValue="compose" className="space-y-6">
         <TabsList className="grid w-full max-w-md grid-cols-2">
@@ -310,8 +309,8 @@ function SubscribersList() {
     <div className="space-y-4">
       <AdminToolbar
         search={search}
-        onSearchChange={setSearch}
-        searchPlaceholder="Search email or name..."
+        onSearch={setSearch}
+        placeholder="Search email or name..."
         actions={
           <Button variant="outline" size="sm" onClick={exportCsv} disabled={filtered.length === 0}>
             <Download className="w-4 h-4 mr-1" /> Export CSV
@@ -330,7 +329,14 @@ function SubscribersList() {
         </Select>
       </AdminToolbar>
 
-      <AdminListState isLoading={isLoading} error={error} isEmpty={filtered.length === 0} emptyMessage="No subscribers found">
+      {isLoading || error || filtered.length === 0 ? (
+        <AdminListState
+          loading={isLoading}
+          error={error}
+          empty={filtered.length === 0}
+          emptyLabel="No subscribers found"
+        />
+      ) : (
         <div className="border rounded-lg overflow-hidden bg-card">
           <Table>
             <TableHeader>
@@ -363,7 +369,7 @@ function SubscribersList() {
             </TableBody>
           </Table>
         </div>
-      </AdminListState>
+      )}
 
       <ConfirmDialog
         open={!!deleteTarget}
@@ -371,7 +377,6 @@ function SubscribersList() {
         title="Delete subscriber?"
         description={`Remove ${deleteTarget?.email} from newsletter list?`}
         confirmLabel="Delete"
-        variant="destructive"
         onConfirm={async () => {
           if (deleteTarget) {
             await remove(deleteTarget.id);
