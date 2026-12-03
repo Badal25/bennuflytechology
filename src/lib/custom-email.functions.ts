@@ -33,9 +33,23 @@ const sendCustomEmailSchema = z.object({
   ]),
   toEmail: z.string().email("Valid recipient email required"),
   toName: z.string().optional(),
-  subject: z.string().min(1, "Subject is required"),
-  messageHtml: z.string().min(1, "Message content is required"),
+  subject: z.string().min(1, "Subject is required").max(180),
+  messageHtml: z.string().min(1, "Message content is required").max(20000),
   applyBranding: z.boolean().default(true),
+  attachments: z
+    .array(
+      z.object({
+        name: z.string().min(1).max(180).regex(/\.pdf$/i),
+        contentBase64: z.string().min(1).max(7_000_000).regex(/^[A-Za-z0-9+/]+={0,2}$/),
+      }),
+    )
+    .max(5)
+    .default([])
+    .superRefine((files, ctx) => {
+      if (files.reduce((total, file) => total + file.contentBase64.length, 0) > 7_000_000) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "PDF attachments must total 5 MB or less." });
+      }
+    }),
 });
 
 export const sendCustomEmailFn = createServerFn({ method: "POST" })
@@ -86,6 +100,24 @@ export const sendCustomEmailFn = createServerFn({ method: "POST" })
 
       if (!authorized) {
         return { sent: false, reason: "You are not authorized to send official emails." };
+      }
+
+      let totalAttachmentBytes = 0;
+      for (const attachment of data.attachments) {
+        let binary: string;
+        try {
+          binary = atob(attachment.contentBase64);
+        } catch {
+          return { sent: false, reason: "One of the PDF attachments could not be read." };
+        }
+        const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+        totalAttachmentBytes += bytes.byteLength;
+        if (bytes.length < 5 || bytes[0] !== 0x25 || bytes[1] !== 0x50 || bytes[2] !== 0x44 || bytes[3] !== 0x46 || bytes[4] !== 0x2d) {
+          return { sent: false, reason: `${attachment.name} is not a valid PDF file.` };
+        }
+      }
+      if (totalAttachmentBytes > 5 * 1024 * 1024) {
+        return { sent: false, reason: "PDF attachments must total 5 MB or less." };
       }
 
       const senderConfig = ALLOWED_SENDERS.find((s) => s.email === data.senderEmail) || {
@@ -143,6 +175,14 @@ export const sendCustomEmailFn = createServerFn({ method: "POST" })
           ],
           subject: data.subject,
           htmlContent: finalHtml,
+          ...(data.attachments.length > 0
+            ? {
+                attachment: data.attachments.map((attachment) => ({
+                  name: attachment.name,
+                  content: attachment.contentBase64,
+                })),
+              }
+            : {}),
         }),
       });
 

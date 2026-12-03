@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { format } from "date-fns";
-import { Download, Trash2, Send, CheckCircle2, AlertCircle, Loader2, Sparkles, Mail, Users } from "lucide-react";
+import { Download, Trash2, Send, CheckCircle2, AlertCircle, Loader2, Sparkles, Mail, Users, Paperclip, FileText, X } from "lucide-react";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { AdminToolbar, AdminListState } from "@/components/admin/admin-list";
 import { ConfirmDialog } from "@/components/admin/confirm-dialog";
@@ -45,6 +45,31 @@ const QUICK_TEMPLATES = [
   },
 ];
 
+type EmailAttachment = {
+  name: string;
+  size: number;
+  contentBase64: string;
+};
+
+const MAX_ATTACHMENT_COUNT = 5;
+const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
+
+function readPdfAsBase64(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result;
+      if (typeof result !== "string") {
+        reject(new Error(`Could not read ${file.name}.`));
+        return;
+      }
+      resolve(result.split(",")[1] ?? "");
+    };
+    reader.onerror = () => reject(new Error(`Could not read ${file.name}.`));
+    reader.readAsDataURL(file);
+  });
+}
+
 function NewsletterAndEmailPage() {
   return (
     <AdminShell
@@ -79,6 +104,8 @@ function DirectEmailComposer() {
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   const [applyBranding, setApplyBranding] = useState(true);
+  const [attachments, setAttachments] = useState<EmailAttachment[]>([]);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState<{ type: "success" | "error"; text: string } | null>(null);
@@ -87,6 +114,40 @@ function DirectEmailComposer() {
     setSenderEmail(tmpl.sender as any);
     setSubject(tmpl.subject);
     setMessage(tmpl.message);
+  };
+
+  const handleAttachmentSelect = async (files: FileList | null) => {
+    if (!files?.length) return;
+    const selected = Array.from(files);
+    const existingBytes = attachments.reduce((total, file) => total + file.size, 0);
+    if (attachments.length + selected.length > MAX_ATTACHMENT_COUNT) {
+      setStatus({ type: "error", text: `Attach up to ${MAX_ATTACHMENT_COUNT} PDF files.` });
+      return;
+    }
+    if (selected.some((file) => !file.name.toLowerCase().endsWith(".pdf"))) {
+      setStatus({ type: "error", text: "Only PDF files can be attached." });
+      return;
+    }
+    if (existingBytes + selected.reduce((total, file) => total + file.size, 0) > MAX_ATTACHMENT_BYTES) {
+      setStatus({ type: "error", text: "All PDF attachments together must be 5 MB or less." });
+      return;
+    }
+
+    try {
+      const prepared = await Promise.all(
+        selected.map(async (file) => ({
+          name: file.name,
+          size: file.size,
+          contentBase64: await readPdfAsBase64(file),
+        })),
+      );
+      setAttachments((current) => [...current, ...prepared]);
+      setStatus(null);
+    } catch (error) {
+      setStatus({ type: "error", text: error instanceof Error ? error.message : "Could not read the selected PDF." });
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
   };
 
   const handleSend = async (e: React.FormEvent) => {
@@ -117,6 +178,7 @@ function DirectEmailComposer() {
           subject,
           messageHtml: message,
           applyBranding,
+          attachments: attachments.map(({ name, contentBase64 }) => ({ name, contentBase64 })),
         },
       });
 
@@ -126,6 +188,7 @@ function DirectEmailComposer() {
         setMessage("");
         setToEmail("");
         setToName("");
+        setAttachments([]);
       } else {
         setStatus({ type: "error", text: res.reason || "Failed to send email." });
       }
@@ -137,7 +200,7 @@ function DirectEmailComposer() {
   };
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6 max-w-6xl">
       <div className="flex flex-wrap gap-2 items-center">
         <span className="text-xs font-semibold text-muted-foreground flex items-center gap-1">
           <Sparkles className="w-3.5 h-3.5" /> Quick Templates:
@@ -156,15 +219,14 @@ function DirectEmailComposer() {
         ))}
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Compose Direct Email</CardTitle>
-          <CardDescription>
-            Send official emails using verified Bennufly sender addresses.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSend} className="space-y-4">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)]">
+        <Card className="h-fit">
+          <CardHeader>
+            <CardTitle className="text-lg">Compose Email</CardTitle>
+            <CardDescription>Send a personal, polished email from an official Bennufly address.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSend} className="space-y-4">
             <div className="space-y-1.5">
               <Label>From (Sender Address)</Label>
               <Select value={senderEmail} onValueChange={(val: any) => setSenderEmail(val)}>
@@ -215,14 +277,52 @@ function DirectEmailComposer() {
             </div>
 
             <div className="space-y-1.5">
-              <Label>Message Content *</Label>
+              <Label>Message *</Label>
               <Textarea
-                rows={8}
-                placeholder="Type your message here..."
+                rows={11}
+                placeholder="Write your message..."
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 required
               />
+            </div>
+
+            <div className="space-y-2 rounded-md border p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <Label className="text-sm font-medium">PDF attachments</Label>
+                  <p className="text-xs text-muted-foreground">Up to 5 PDFs, 5 MB total.</p>
+                </div>
+                <Input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  multiple
+                  className="hidden"
+                  onChange={(event) => void handleAttachmentSelect(event.target.files)}
+                />
+                <Button type="button" variant="outline" size="sm" className="gap-2" onClick={() => fileInputRef.current?.click()}>
+                  <Paperclip className="h-4 w-4" /> Attach PDF
+                </Button>
+              </div>
+              {attachments.length > 0 ? (
+                <ul className="divide-y">
+                  {attachments.map((file, index) => (
+                    <li key={`${file.name}-${index}`} className="flex items-center justify-between gap-3 py-2 text-sm">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <span className="truncate">{file.name}</span>
+                        <span className="shrink-0 text-xs text-muted-foreground">{(file.size / 1024).toFixed(0)} KB</span>
+                      </span>
+                      <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${file.name}`} className="h-8 w-8 shrink-0" onClick={() => setAttachments((current) => current.filter((_, fileIndex) => fileIndex !== index))}>
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-muted-foreground">No files attached</p>
+              )}
             </div>
 
             <div className="flex items-center justify-between border rounded-lg p-3 bg-muted/30">
@@ -263,9 +363,53 @@ function DirectEmailComposer() {
                 </>
               )}
             </Button>
-          </form>
-        </CardContent>
-      </Card>
+            </form>
+          </CardContent>
+        </Card>
+
+        <Card className="h-fit overflow-hidden">
+          <CardHeader className="border-b bg-muted/30">
+            <div className="flex items-center gap-2">
+              <Mail className="h-4 w-4 text-muted-foreground" />
+              <div>
+                <CardTitle className="text-base">Email Preview</CardTitle>
+                <CardDescription>Preview the message as the recipient will see it.</CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4 p-4 sm:p-6">
+            <div className="space-y-3 rounded-md border bg-background p-4 text-sm">
+              <div className="grid grid-cols-[52px_minmax(0,1fr)] gap-x-3 gap-y-2">
+                <span className="text-muted-foreground">From</span>
+                <span className="break-all font-medium">{senderEmail}</span>
+                <span className="text-muted-foreground">To</span>
+                <span className="break-all">{toName.trim() ? `${toName.trim()} <${toEmail || "recipient@example.com"}>` : toEmail || "recipient@example.com"}</span>
+                <span className="text-muted-foreground">Subject</span>
+                <span className="break-words font-medium">{subject || "No subject"}</span>
+              </div>
+              <div className="border-t pt-4">
+                <div className="mb-4 font-semibold">Bennufly Technology</div>
+                <div className="min-h-36 whitespace-pre-wrap break-words text-muted-foreground">
+                  {message || "Your message will appear here as you write."}
+                </div>
+                {applyBranding && <div className="mt-5 border-t pt-3 text-center text-xs text-muted-foreground">Official Communication · Bennufly Technology</div>}
+              </div>
+            </div>
+            {attachments.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-xs font-medium text-muted-foreground">ATTACHMENTS ({attachments.length})</p>
+                {attachments.map((file, index) => (
+                  <div key={`${file.name}-preview-${index}`} className="flex min-w-0 items-center gap-2 rounded-md border p-2 text-sm">
+                    <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    <span className="min-w-0 flex-1 truncate">{file.name}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">{(file.size / 1024).toFixed(0)} KB</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
