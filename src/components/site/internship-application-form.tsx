@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 import { Field, inputClass, SubmitButton, HoneypotField } from "./form-controls";
+import { fileToBase64 } from "@/lib/file-to-base64";
+import { submitInternshipApplicationFn } from "@/lib/public-applications.functions";
 import { useSpamGuard } from "@/lib/spam-guard";
 import type { LearningProgram, LearningCategory } from "@/lib/learning";
 
@@ -42,6 +44,7 @@ export function InternshipApplicationForm({
   categories?: LearningCategory[];
   onDone?: () => void;
 }) {
+  const submitApplication = useServerFn(submitInternshipApplicationFn);
   const [values, setValues] = useState<Record<string, string>>({
     interested_domain: program?.category ?? "",
   });
@@ -92,37 +95,31 @@ export function InternshipApplicationForm({
 
     setBusy(true);
     try {
-      const path = `internships/${crypto.randomUUID()}.${ext}`;
-      const { error: upErr } = await supabase.storage
-        .from("resumes")
-        .upload(path, file, { upsert: false, contentType: file.type || "application/octet-stream" });
-      if (upErr) throw upErr;
-
       const d = parsed.data;
-      const newId = crypto.randomUUID();
-      const appNumber = `BNF-APP-${newId.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
-      const { error } = await supabase.from("internship_applications").insert({
-        id: newId,
-        application_number: appNumber,
-        program_id: program?.id ?? null,
-        program_name: program?.name ?? null,
-        full_name: d.full_name,
-        email: d.email.toLowerCase(),
-        phone: d.phone,
-        college: d.college,
-        course: d.course,
-        graduation_year: d.graduation_year,
-        skills: d.skills,
-        interested_domain: d.interested_domain,
-        linkedin_url: d.linkedin_url || null,
-        github_url: d.github_url || null,
-        portfolio_url: d.portfolio_url || null,
-        motivation: d.motivation,
-        resume_path: path,
+      const result = await submitApplication({
+        data: {
+          programId: program?.id ?? null,
+          fullName: d.full_name,
+          email: d.email,
+          phone: d.phone,
+          college: d.college,
+          course: d.course,
+          graduationYear: d.graduation_year,
+          skills: d.skills,
+          interestedDomain: d.interested_domain,
+          linkedinUrl: d.linkedin_url || null,
+          githubUrl: d.github_url || null,
+          portfolioUrl: d.portfolio_url || null,
+          motivation: d.motivation,
+          resume: { fileName: file.name, base64: await fileToBase64(file) },
+        },
       });
-      if (error) throw error;
+      if (!result.ok) {
+        toast.error(result.message);
+        return;
+      }
 
-      setDone(appNumber);
+      setDone(result.applicationNumber);
       guard.markSubmitted();
       toast.success("Application submitted successfully.");
       onDone?.();

@@ -22,6 +22,20 @@
       "when": 1793852481725,
       "tag": "0002_quote_requests_delete_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796375538380,
+      "tag": "0003_tighten_selected_public_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796375576060,
+      "tag": "0004_validate_selected_public_submissions",
+      "breakpoints": true
     }
   ]
 }

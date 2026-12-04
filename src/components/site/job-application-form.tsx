@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 import { Field, inputClass, SubmitButton, HoneypotField } from "./form-controls";
+import { fileToBase64 } from "@/lib/file-to-base64";
+import { submitJobApplicationFn } from "@/lib/public-applications.functions";
 import { useSpamGuard } from "@/lib/spam-guard";
 
 const MAX_RESUME_BYTES = 5 * 1024 * 1024;
@@ -25,6 +27,7 @@ const schema = z.object({
 type Job = { id: string; title: string } | null;
 
 export function JobApplicationForm({ job, onDone }: { job: Job; onDone?: () => void }) {
+  const submitApplication = useServerFn(submitJobApplicationFn);
   const [values, setValues] = useState<Record<string, string>>({});
   const [file, setFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -71,40 +74,31 @@ export function JobApplicationForm({ job, onDone }: { job: Job; onDone?: () => v
 
     setBusy(true);
     try {
-      let resumePath: string | null = null;
-      if (file) {
-        const ext = file.name.split(".").pop()?.toLowerCase() ?? "pdf";
-        const path = `${crypto.randomUUID()}.${ext}`;
-        const { error: upErr } = await supabase.storage
-          .from("resumes")
-          .upload(path, file, { upsert: false, contentType: file.type || "application/octet-stream" });
-        if (upErr) throw upErr;
-        resumePath = path;
+      const d = parsed.data;
+      const result = await submitApplication({
+        data: {
+          jobId: job?.id ?? null,
+          position: job?.title ?? values["position"] ?? null,
+          fullName: d.full_name,
+          email: d.email,
+          phone: d.phone || null,
+          location: d.location || null,
+          experience: d.experience || null,
+          education: d.education || null,
+          skills: d.skills || null,
+          linkedinUrl: d.linkedin_url || null,
+          githubUrl: d.github_url || null,
+          portfolioUrl: d.portfolio_url || null,
+          coverLetter: d.cover_letter || null,
+          resume: file ? { fileName: file.name, base64: await fileToBase64(file) } : null,
+        },
+      });
+      if (!result.ok) {
+        toast.error(result.message);
+        return;
       }
 
-      const d = parsed.data;
-      const id = crypto.randomUUID();
-      const number = "BNF-JOB-" + id.replace(/-/g, "").slice(0, 8).toUpperCase();
-      const { error } = await supabase.from("job_applications").insert({
-        id,
-        job_id: job?.id ?? null,
-        position: job?.title ?? values["position"] ?? null,
-        full_name: d.full_name,
-        email: d.email.toLowerCase(),
-        phone: d.phone || null,
-        location: d.location || null,
-        experience: d.experience || null,
-        education: d.education || null,
-        skills: d.skills || null,
-        linkedin_url: d.linkedin_url || null,
-        github_url: d.github_url || null,
-        portfolio_url: d.portfolio_url || null,
-        cover_letter: d.cover_letter || null,
-        resume_path: resumePath,
-      });
-      if (error) throw error;
-
-      setAppNumber(number);
+      setAppNumber(result.applicationNumber);
       setDone(true);
       guard.markSubmitted();
       toast.success("Application submitted successfully. Our team will review your application.");
