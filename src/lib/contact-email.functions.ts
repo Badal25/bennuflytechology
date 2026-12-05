@@ -1,8 +1,7 @@
 
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-
-const BREVO_URL = "https://api.brevo.com/v3/smtp/email";
+import { isBrevoConfigured, sendBrevoRequest } from "@/lib/brevo.server";
 
 const SENDER = {
   name: "Bennufly Technology",
@@ -31,20 +30,9 @@ const esc = (value: string) =>
     })[character]!,
   );
 
-async function sendBrevoEmail(
-  apiKey: string,
-  payload: Record<string, unknown>,
-): Promise<boolean> {
+async function sendBrevoEmail(payload: Record<string, unknown>): Promise<boolean> {
   try {
-    const response = await fetch(BREVO_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "api-key": apiKey,
-        Accept: "application/json",
-      },
-      body: JSON.stringify(payload),
-    });
+    const response = await sendBrevoRequest(payload);
 
     if (!response.ok) {
       const errorBody = await response.text();
@@ -69,10 +57,8 @@ export const sendContactEmails = createServerFn({
 })
   .inputValidator((input) => contactEmailSchema.parse(input))
   .handler(async ({ data }) => {
-    const apiKey = process.env["BREVO_API_KEY"];
-
-    if (!apiKey) {
-      console.error("BREVO_API_KEY is not configured.");
+    if (!isBrevoConfigured()) {
+      console.error("Brevo credentials are not configured.");
       return {
         notificationSent: false,
         confirmationSent: false,
@@ -89,7 +75,7 @@ export const sendContactEmails = createServerFn({
     const message = esc(data.message).replace(/\n/g, "<br/>");
 
     // Internal notification to Bennufly Support
-    const notificationSent = await sendBrevoEmail(apiKey, {
+    const notificationSent = await sendBrevoEmail({
       sender: SENDER,
       replyTo: {
         name: data.name,
@@ -122,7 +108,7 @@ export const sendContactEmails = createServerFn({
     });
 
     // Confirmation to the person who submitted the form
-    const confirmationSent = await sendBrevoEmail(apiKey, {
+    const confirmationSent = await sendBrevoEmail({
       sender: SENDER,
       to: [
         {

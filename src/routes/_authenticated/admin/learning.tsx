@@ -211,7 +211,17 @@ function InternshipApplications() {
       return;
     }
     try {
-      const r = await sendStatusEmail({ data: { kind: "internship", id } });
+      const { data: sessionData, error: sessionError } =
+        await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+      if (sessionError || !accessToken) {
+        toast.warning("Status saved · Please sign in again to send email.");
+        return;
+      }
+
+      const r = await sendStatusEmail({
+        data: { kind: "internship", id, accessToken },
+      });
       if (r.sent) toast.success(`Status saved · email sent to applicant`);
       else toast.warning(`Status saved · email not sent: ${r.reason}`);
     } catch {

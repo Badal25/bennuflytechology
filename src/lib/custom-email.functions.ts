@@ -2,8 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
-
-const BREVO_URL = "https://api.brevo.com/v3/smtp/email";
+import { isBrevoConfigured, sendBrevoRequest } from "@/lib/brevo.server";
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) =>
@@ -61,13 +60,12 @@ export const sendCustomEmailFn = createServerFn({ method: "POST" })
       const supabaseKey =
         process.env["SUPABASE_PUBLISHABLE_KEY"] ||
         process.env["VITE_SUPABASE_PUBLISHABLE_KEY"];
-      const brevoKey = process.env["BREVO_API_KEY"];
 
       if (!supabaseUrl || !supabaseKey) {
         return { sent: false, reason: "Supabase configuration missing" };
       }
-      if (!brevoKey) {
-        return { sent: false, reason: "Brevo API key not configured" };
+      if (!isBrevoConfigured()) {
+        return { sent: false, reason: "Brevo credentials are not configured." };
       }
 
       // Verify Admin Auth
@@ -151,14 +149,7 @@ export const sendCustomEmailFn = createServerFn({ method: "POST" })
       `
         : `<div style="font-family: sans-serif; font-size: 15px; line-height: 1.6; color: #111;">${formattedBody}</div>`;
 
-      const response = await fetch(BREVO_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "api-key": brevoKey,
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
+      const response = await sendBrevoRequest({
           sender: {
             name: senderConfig.name,
             email: senderConfig.email,
@@ -183,7 +174,6 @@ export const sendCustomEmailFn = createServerFn({ method: "POST" })
                 })),
               }
             : {}),
-        }),
       });
 
       if (!response.ok) {

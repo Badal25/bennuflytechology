@@ -2,8 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "@/integrations/supabase/types";
+import { isBrevoConfigured, sendBrevoRequest } from "@/lib/brevo.server";
 
-const BREVO_URL = "https://api.brevo.com/v3/smtp/email";
 const SITE_URL = "https://bennufly.in";
 
 const esc = (s: string) =>
@@ -155,17 +155,15 @@ export const sendApplicationStatusEmail = createServerFn({
 
       const supabaseUrl = getEnv("SUPABASE_URL");
       const supabaseKey = getEnv("SUPABASE_PUBLISHABLE_KEY");
-      const brevoKey =
-        getEnv("BREVO_API_KEY") ?? getEnv("BREVO_DIRECT_API_KEY");
 
       if (!supabaseUrl || !supabaseKey) {
         console.error("Status email: Supabase configuration missing.");
         return { sent: false, reason: "Supabase configuration missing" };
       }
 
-      if (!brevoKey) {
-        console.error("Status email: BREVO_API_KEY missing.");
-        return { sent: false, reason: "Brevo API key not configured" };
+      if (!isBrevoConfigured()) {
+        console.error("Status email: Brevo credentials are not configured.");
+        return { sent: false, reason: "Brevo credentials are not configured." };
       }
 
       const supabase = createClient<Database>(supabaseUrl, supabaseKey, {
@@ -364,14 +362,7 @@ export const sendApplicationStatusEmail = createServerFn({
 </html>
 `;
 
-      const response = await fetch(BREVO_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "api-key": brevoKey,
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
+      const response = await sendBrevoRequest({
           sender: {
             name: "Bennufly Technology",
             email: sender,
@@ -388,7 +379,6 @@ export const sendApplicationStatusEmail = createServerFn({
           ],
           subject: `Application Update: ${status}${ref ? ` (${ref})` : ""} | Bennufly Technology`,
           htmlContent: html,
-        }),
       });
 
       if (!response.ok) {
